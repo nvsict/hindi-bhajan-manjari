@@ -312,6 +312,35 @@ export default function AppManagerClient({
     [initialTrials, nowMs],
   );
 
+  const hardwareTrialsCount = useMemo(
+    () => initialTrials.filter((t) => t.device_id.includes("_aid_")).length,
+    [initialTrials],
+  );
+
+  const fallbackTrialsCount = useMemo(
+    () => initialTrials.length - hardwareTrialsCount,
+    [initialTrials.length, hardwareTrialsCount],
+  );
+
+  const pendingSubCount = useMemo(
+    () => initialSubscriptions.filter((s) => s.status === "pending").length,
+    [initialSubscriptions],
+  );
+
+  const [trialTypeFilter, setTrialTypeFilter] = useState<
+    "all" | "hardware" | "fallback"
+  >("all");
+
+  const filteredTrials = useMemo(() => {
+    if (trialTypeFilter === "hardware") {
+      return initialTrials.filter((t) => t.device_id.includes("_aid_"));
+    }
+    if (trialTypeFilter === "fallback") {
+      return initialTrials.filter((t) => !t.device_id.includes("_aid_"));
+    }
+    return initialTrials;
+  }, [initialTrials, trialTypeFilter]);
+
   // =========================================================================
   // TAB 2: RELEASE MANAGER STATE
   // =========================================================================
@@ -1007,7 +1036,7 @@ export default function AppManagerClient({
               {
                 label: "Active Bhakti Passes",
                 value: activeSubByUser.size,
-                sub: `Out of ${initialSubscriptions.length} total subscriptions`,
+                sub: `${pendingSubCount} abandoned pending · ${initialSubscriptions.length} total`,
                 icon: FaCrown,
                 tint: "bg-amber-50 text-amber-600",
                 onClick: () => {
@@ -1026,7 +1055,7 @@ export default function AppManagerClient({
               {
                 label: "Linked Devices",
                 value: initialDevices.length,
-                sub: "Active 2-device limit sessions",
+                sub: `Across ${devicesByUser.size} logged-in users`,
                 icon: FaMobileAlt,
                 tint: "bg-blue-50 text-blue-600",
                 onClick: () => setActiveTab("users"),
@@ -1041,8 +1070,8 @@ export default function AppManagerClient({
               },
               {
                 label: "Device Free Trials",
-                value: `${activeTrialsCount} live / ${initialTrials.length}`,
-                sub: "Server-anchored 24-hour preview tracker",
+                value: `${hardwareTrialsCount} real / ${fallbackTrialsCount} test`,
+                sub: `${activeTrialsCount} live · ${initialTrials.length} total rows`,
                 icon: FaClock,
                 tint: "bg-indigo-50 text-indigo-600",
                 onClick: () => setActiveTab("trials"),
@@ -2389,21 +2418,41 @@ export default function AppManagerClient({
          ================================================================= */}
       {activeTab === "trials" && (
         <div className="bg-white rounded-[1.5rem] border border-gray-100 shadow-lg shadow-gray-900/5 overflow-x-auto">
-          <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+          <div className="p-5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-black text-gray-900">
-                24-Hour Device Trials ({initialTrials.length})
+                24-Hour Device Trials ({filteredTrials.length})
               </h2>
               <p className="text-xs text-gray-500">
-                Reset any device ID to grant a fresh 24-hour trial for QA testing
-                or user support.
+                Real Android devices use hardware SSAID (<code>_aid_</code>); fallback entries come from Expo Go / test installs.
               </p>
             </div>
+            <div className="flex items-center gap-2">
+              {[
+                { id: "all", label: `All (${initialTrials.length})` },
+                { id: "hardware", label: `Hardware (${hardwareTrialsCount})` },
+                { id: "fallback", label: `Test / Fallback (${fallbackTrialsCount})` },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTrialTypeFilter(opt.id as any)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    trialTypeFilter === opt.id
+                      ? "bg-orange-600 text-white"
+                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <table className="w-full text-left border-collapse min-w-[640px]">
+          <table className="w-full text-left border-collapse min-w-[700px]">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50/70 text-[11px] uppercase tracking-wider text-gray-500">
                 <th className="py-3 px-5 font-bold">Device ID</th>
+                <th className="py-3 px-4 font-bold">Type</th>
                 <th className="py-3 px-4 font-bold">First Seen (IST)</th>
                 <th className="py-3 px-4 font-bold">Expires At (IST)</th>
                 <th className="py-3 px-4 font-bold">Status</th>
@@ -2411,20 +2460,32 @@ export default function AppManagerClient({
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-xs md:text-sm">
-              {initialTrials.length === 0 ? (
+              {filteredTrials.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-gray-500">
-                    No trial devices recorded yet.
+                  <td colSpan={6} className="py-10 text-center text-gray-500">
+                    No trial devices recorded in this filter.
                   </td>
                 </tr>
               ) : (
-                initialTrials.map((tr) => {
+                filteredTrials.map((tr) => {
                   const expired =
                     new Date(tr.trial_expires_at).getTime() <= nowMs;
+                  const isHardware = tr.device_id.includes("_aid_");
                   return (
                     <tr key={tr.device_id} className="hover:bg-orange-50/20">
                       <td className="py-3 px-5 font-mono text-xs text-gray-800">
                         {tr.device_id}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                            isHardware
+                              ? "bg-blue-50 text-blue-700"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {isHardware ? "Hardware" : "Test / Fallback"}
+                        </span>
                       </td>
                       <td className="py-3 px-4 text-xs text-gray-500">
                         {formatDateTimeIST(tr.first_seen_at)}
