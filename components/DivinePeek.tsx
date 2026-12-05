@@ -77,6 +77,28 @@ const MASCOTS: Mascot[] = [
 type Position = "bottom-right" | "bottom-left" | "middle-right" | "middle-left";
 const POSITIONS: Position[] = ["bottom-right", "bottom-left", "middle-right", "middle-left"];
 
+// ==========================================
+// 🌟 ROUTE-SPECIFIC CONVERTING MESSAGES (/slug)
+// ==========================================
+const ROUTE_SPECIFIC_MESSAGES: Array<{
+  prefix: string;
+  preferredMascotIds?: string[];
+  autoShowMessage?: boolean;
+  messages: string[];
+}> = [
+  {
+    prefix: "/sankirtan",
+    preferredMascotIds: ["krishna", "hanuman"],
+    autoShowMessage: true,
+    messages: [
+      "घर में राधा नाम संकीर्तन करवाएँ! 30 सेकंड में तिथि बुक करें 🪈✨",
+      "राधे-राधे! भव्य भजन संध्या के लिए अभी अनुरोध भेजें 🙏",
+      "संपूर्ण भारत में संकीर्तन सेवा — अपनी शुभ तिथि आज ही सुरक्षित करें 🌸",
+      "वृंदावन की शुद्ध भक्ति परंपरा का अनुभव करें — राधे-राधे! 🪔✨",
+    ],
+  },
+];
+
 export default function DivinePeek() {
   const pathname = usePathname(); 
   
@@ -109,9 +131,21 @@ export default function DivinePeek() {
   }, []);
 
   // ==========================================
-  // 🌟 SMART SELECTION LOGIC
+  // 🌟 SMART SELECTION LOGIC (Route-aware)
   // ==========================================
+  const activeRouteConfig = ROUTE_SPECIFIC_MESSAGES.find((r) =>
+    (pathname || "").toLowerCase().startsWith(r.prefix),
+  );
+
   const determineMascot = useCallback(() => {
+    if (activeRouteConfig?.preferredMascotIds?.length) {
+      const pool = MASCOTS.filter((m) =>
+        activeRouteConfig.preferredMascotIds!.includes(m.id),
+      );
+      if (pool.length > 0) {
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
     if (!pathname) return MASCOTS[Math.floor(Math.random() * MASCOTS.length)];
     const urlText = pathname.toLowerCase();
     
@@ -121,7 +155,7 @@ export default function DivinePeek() {
       }
     }
     return MASCOTS[Math.floor(Math.random() * MASCOTS.length)];
-  }, [pathname]);
+  }, [pathname, activeRouteConfig]);
 
   const getRandomDifferentPosition = (currentPos: Position): Position => {
     const available = POSITIONS.filter(p => p !== currentPos);
@@ -147,15 +181,25 @@ export default function DivinePeek() {
       setCurrentMascot(nextMascot);
       setPosition(prev => forcePosition || getRandomDifferentPosition(prev));
       setShowMascot(true);
-      setMessage(null); 
+
+      if (activeRouteConfig?.autoShowMessage && activeRouteConfig.messages.length > 0) {
+        const routeMsg =
+          activeRouteConfig.messages[
+            Math.floor(Math.random() * activeRouteConfig.messages.length)
+          ];
+        setMessage(routeMsg);
+      } else {
+        setMessage(null);
+      }
 
       autoHideRef.current = setTimeout(() => {
         setShowMascot(false);
+        setMessage(null);
         const randomDelay = Math.floor(Math.random() * (MAX_DELAY - MIN_DELAY) + MIN_DELAY);
         triggerPeek(randomDelay);
-      }, PEEK_DURATION);
+      }, activeRouteConfig?.autoShowMessage ? PEEK_DURATION + 1500 : PEEK_DURATION);
     }, delay);
-  }, [determineMascot]);
+  }, [determineMascot, activeRouteConfig]);
 
   useEffect(() => {
     const initialDelay = Math.floor(Math.random() * (MAX_DELAY - MIN_DELAY) + MIN_DELAY);
@@ -188,11 +232,16 @@ export default function DivinePeek() {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (autoHideRef.current) clearTimeout(autoHideRef.current);
 
-    // 🌟 टाइम के आधार पर मैसेज चुनें (50% चांस है कि टाइम वाला मैसेज आएगा, वरना रेगुलर)
+    // 🌟 रूट-विशिष्ट या टाइम के आधार पर मैसेज चुनें
     const timeMessage = getTimeSpecificMessage();
     let finalMessage = "";
 
-    if (timeMessage && Math.random() > 0.4) {
+    if (activeRouteConfig?.messages.length) {
+      finalMessage =
+        activeRouteConfig.messages[
+          Math.floor(Math.random() * activeRouteConfig.messages.length)
+        ];
+    } else if (timeMessage && Math.random() > 0.4) {
       finalMessage = timeMessage;
     } else {
       finalMessage = currentMascot.messages[Math.floor(Math.random() * currentMascot.messages.length)];
@@ -244,9 +293,9 @@ export default function DivinePeek() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.8, y: 5 }}
                   transition={{ type: "spring", stiffness: 250, damping: 15 }}
-                  className={`absolute -top-10 md:-top-12 ${
-                    isRight ? "right-10 md:right-16 rounded-br-sm" : "left-10 md:left-16 rounded-bl-sm"
-                  } bg-white text-orange-600 px-4 py-2 rounded-[1.2rem] text-[11px] md:text-sm font-black font-hindi shadow-[0_8px_20px_rgba(234,88,12,0.25)] border border-orange-100 whitespace-nowrap z-50 pointer-events-none`}
+                  className={`absolute -top-12 md:-top-14 ${
+                    isRight ? "right-8 md:right-14 rounded-br-sm" : "left-8 md:left-14 rounded-bl-sm"
+                  } bg-white text-orange-600 px-3.5 py-2 rounded-2xl text-[11px] md:text-xs font-black font-hindi shadow-[0_8px_20px_rgba(234,88,12,0.25)] border border-orange-100 w-max max-w-[200px] sm:max-w-[240px] whitespace-normal text-center leading-snug z-50 pointer-events-none`}
                 >
                   {message}
                 </motion.div>

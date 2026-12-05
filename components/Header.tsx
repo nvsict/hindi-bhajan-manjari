@@ -103,6 +103,11 @@ const BASE_NAV_STRUCTURE = [
     href: "/bhagavad-gita",
     title: "Read Shrimad Bhagavad Gita",
   },
+  {
+    name: "Sankirtan",
+    href: "/sankirtan",
+    title: "Book Sankirtan & Bhajan Sandhya Across India",
+  },
 ];
 
 const SOCIAL_LINKS = [
