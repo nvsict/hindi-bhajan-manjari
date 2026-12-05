@@ -16,17 +16,17 @@ const COVER_SLIDES = [
   {
     src: "/images/sankirtan/raghvendradi_05.jpg",
     alt: "राघवेन्द्र ब्रजवासी जी एवं संपूर्ण सांगीतिक मंडली",
-    pos: "object-[75%_18%] md:object-[80%_18%]",
+    pos: "object-[25%_18%] md:object-[20%_18%]",
   },
   {
     src: "/images/sankirtan/raghvendradi_06.jpg",
     alt: "भव्य राधा नाम संकीर्तन प्रस्तुति",
-    pos: "object-[75%_16%] md:object-[82%_16%]",
+    pos: "object-[25%_16%] md:object-[18%_16%]",
   },
   {
     src: "/images/sankirtan/raghvendradi_01.jpg",
     alt: "भव्य भजन संध्या गायन",
-    pos: "object-[75%_18%] md:object-[80%_18%]",
+    pos: "object-[25%_18%] md:object-[20%_18%]",
   },
 ];
 
@@ -55,21 +55,21 @@ export default function SankirtanHeroBanner() {
       style={{ fontFamily: "var(--font-hind), sans-serif" }}
       className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 md:pt-8"
     >
-      <div className="relative overflow-hidden rounded-3xl border border-orange-200/80 dark:border-[#2a1d12] bg-[#160a03] shadow-xl shadow-orange-950/15 min-h-[250px] md:min-h-[295px] flex items-center group">
+      <div className="relative overflow-hidden rounded-3xl border border-orange-200/80 dark:border-[#2a1d12] bg-[#140802] shadow-xl shadow-orange-950/15 min-h-[250px] md:min-h-[295px] flex items-center group">
         {/* Crossfading Full-Bleed Stage Background */}
         {COVER_SLIDES.map((slide, idx) => (
           <img
             key={slide.src}
             src={slide.src}
             alt={slide.alt}
-            className={`absolute inset-0 w-full h-full object-cover ${slide.pos} transition-opacity duration-1000 ${
+            className={`absolute inset-y-0 right-0 w-full md:w-[74%] h-full object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
               idx === slideIdx ? "opacity-100" : "opacity-0"
             }`}
           />
         ))}
 
         {/* Directional Scrim: protects left text, keeps right stage bright & clear */}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#140802] via-[#140802]/85 md:via-[#140802]/65 to-[#140802]/25 md:to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#140802] from-25% via-[#140802]/85 via-45% to-transparent to-70%" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#140802]/75 via-transparent to-transparent md:hidden" />
 
         {/* Content */}

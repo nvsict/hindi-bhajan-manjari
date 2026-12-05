@@ -221,6 +221,82 @@ export const DEFAULT_SANKIRTAN_MEDIA: SankirtanMediaItem[] = [
   },
 ];
 
+export interface SankirtanCityHub {
+  id: string;
+  cityHi: string;
+  cityValue: string;
+  regionLabel: string;
+  seoSubtitle: string;
+  serviceHighlight: string;
+}
+
+export const SANKIRTAN_CITY_HUBS: SankirtanCityHub[] = [
+  {
+    id: "delhi-ncr",
+    cityHi: "दिल्ली NCR",
+    cityValue: "दिल्ली NCR",
+    regionLabel: "नोएडा • गुरुग्राम • गाज़ियाबाद • फ़रीदाबाद",
+    seoSubtitle: "Radha Naam Sankirtan & Bhajan Sandhya in Delhi NCR",
+    serviceHighlight: "सोसाइटी महोत्सव, गृह प्रवेश एवं पारिवारिक संकीर्तन",
+  },
+  {
+    id: "vrindavan-mathura",
+    cityHi: "वृंदावन–मथुरा",
+    cityValue: "वृंदावन / मथुरा",
+    regionLabel: "ब्रज मंडल • गोवर्धन • बरसाना",
+    seoSubtitle: "Vrindavan Braj Bhajan Mandal & Akhand Sankirtan",
+    serviceHighlight: "आश्रम उत्सव, परिक्रमा विश्राम व अखंड नाम संकीर्तन",
+  },
+  {
+    id: "jaipur",
+    cityHi: "जयपुर",
+    cityValue: "जयपुर",
+    regionLabel: "संपूर्ण राजस्थान • जोधपुर • उदयपुर • कोटा",
+    seoSubtitle: "Bhajan Sandhya Mandal in Jaipur & Rajasthan",
+    serviceHighlight: "भव्य भजन संध्या, मायरा व मांगलिक विवाह संकीर्तन",
+  },
+  {
+    id: "lucknow",
+    cityHi: "लखनऊ",
+    cityValue: "लखनऊ",
+    regionLabel: "अवध क्षेत्र • अयोध्या • प्रयागराज",
+    seoSubtitle: "Sankirtan & Sundarkand Path in Lucknow",
+    serviceHighlight: "राधा नाम संकीर्तन, सुंदरकांड पाठ व वार्षिकोत्सव",
+  },
+  {
+    id: "kanpur",
+    cityHi: "कानपुर",
+    cityValue: "कानपुर",
+    regionLabel: "मध्य उत्तर प्रदेश • झाँसी • आगरा",
+    seoSubtitle: "Bhajan Sandhya & Mata Jagran in Kanpur",
+    serviceHighlight: "माता का जागरण, चौकी एवं भव्य भजन संध्या",
+  },
+  {
+    id: "indore",
+    cityHi: "इंदौर",
+    cityValue: "इंदौर",
+    regionLabel: "मध्य प्रदेश • उज्जैन • भोपाल • ग्वालियर",
+    seoSubtitle: "Devotional Sankirtan Mandal in Indore & MP",
+    serviceHighlight: "पारिवारिक उत्सव, मंदिर महोत्सव व संगीतमय पाठ",
+  },
+  {
+    id: "mumbai",
+    cityHi: "मुंबई",
+    cityValue: "मुंबई",
+    regionLabel: "महाराष्ट्र • पुणे • ठाणे • नवी मुंबई",
+    seoSubtitle: "Vrindavan Style Bhajan Sandhya in Mumbai",
+    serviceHighlight: "वृंदावन शैली में पारिवारिक व सांस्कृतिक संकीर्तन",
+  },
+  {
+    id: "all-india",
+    cityHi: "संपूर्ण भारत (All India)",
+    cityValue: "अन्य शहर (All India)",
+    regionLabel: "चंडीगढ़ • अहमदाबाद • कोलकाता • हैदराबाद • देशभर",
+    seoSubtitle: "Pan-India Devotional Bhajan & Sankirtan Booking",
+    serviceHighlight: "देश के किसी भी शहर में संपूर्ण मंडली यात्रा सहित",
+  },
+];
+
 export function getFormatTitleById(id: string): string {
   return SANKIRTAN_FORMATS.find((f) => f.id === id)?.title || id;
 }
@@ -234,4 +310,22 @@ export function extractYouTubeId(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+export function extractInstagramReelId(url: string): string | null {
+  try {
+    const match = url.match(
+      /instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/i,
+    );
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isVerticalVideoUrl(url: string): boolean {
+  return (
+    /instagram\.com\/(?:reel|reels)\//i.test(url) ||
+    /youtube\.com\/shorts\//i.test(url)
+  );
 }

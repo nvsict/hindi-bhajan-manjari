@@ -31,8 +31,10 @@ import { supabase } from "@/utils/supabase";
 import {
   SANKIRTAN_FORMATS,
   type SankirtanMediaItem,
+  extractInstagramReelId,
   extractYouTubeId,
   getFormatTitleById,
+  isVerticalVideoUrl,
 } from "@/lib/sankirtanData";
 import {
   addSankirtanMediaAction,
@@ -1302,9 +1304,23 @@ export default function SankirtanAdminClient({
             </div>
             <div className="bg-black flex items-center justify-center max-h-[70vh]">
               {previewMedia.media_type === "video" ? (
-                extractYouTubeId(previewMedia.media_url) ? (
+                extractInstagramReelId(previewMedia.media_url) ? (
                   <iframe
-                    className="w-full aspect-video"
+                    className="w-full max-w-[360px] aspect-[9/16] max-h-[68vh]"
+                    src={`https://www.instagram.com/reel/${extractInstagramReelId(
+                      previewMedia.media_url,
+                    )}/embed/`}
+                    title={previewMedia.title}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : extractYouTubeId(previewMedia.media_url) ? (
+                  <iframe
+                    className={`w-full ${
+                      isVerticalVideoUrl(previewMedia.media_url)
+                        ? "max-w-[360px] aspect-[9/16] max-h-[68vh]"
+                        : "aspect-video"
+                    }`}
                     src={`https://www.youtube.com/embed/${extractYouTubeId(
                       previewMedia.media_url,
                     )}?autoplay=1`}

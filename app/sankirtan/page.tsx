@@ -94,7 +94,9 @@ export default async function SankirtanPage() {
     ]);
 
     if (!mediaRes.error && Array.isArray(mediaRes.data) && mediaRes.data.length > 0) {
-      media = mediaRes.data as SankirtanMediaItem[];
+      const dbMedia = mediaRes.data as SankirtanMediaItem[];
+      const hasPhotosInDb = dbMedia.some((m) => m.media_type === "photo");
+      media = hasPhotosInDb ? dbMedia : [...dbMedia, ...DEFAULT_SANKIRTAN_MEDIA];
     } else {
       media = DEFAULT_SANKIRTAN_MEDIA;
     }
