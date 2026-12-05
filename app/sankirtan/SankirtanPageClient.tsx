@@ -307,19 +307,21 @@ export default function SankirtanPageClient({
 
         {/* Full-Bleed Crossfading Stage Background Hero */}
         <div className="relative overflow-hidden rounded-3xl border border-orange-200/80 dark:border-[#2a1d12] bg-[#140802] shadow-xl mb-10 md:mb-12 min-h-[300px] sm:min-h-[340px] flex items-center">
-          {HERO_BG_SLIDES.map((slide, idx) => (
-            <Image
-              key={slide.src}
-              src={slide.src}
-              alt={slide.alt}
-              fill
-              priority={idx === 0}
-              sizes="(max-width: 768px) 100vw, 74vw"
-              className={`inset-y-0 right-0 left-auto w-full md:w-[74%] h-full object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
-                idx === heroSlideIdx ? "opacity-100" : "opacity-0"
-              }`}
-            />
-          ))}
+          <div className="absolute inset-y-0 right-0 w-full md:w-[74%] h-full">
+            {HERO_BG_SLIDES.map((slide, idx) => (
+              <Image
+                key={slide.src}
+                src={slide.src}
+                alt={slide.alt}
+                fill
+                priority={idx === 0}
+                sizes="(max-width: 768px) 100vw, 74vw"
+                className={`object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
+                  idx === heroSlideIdx ? "opacity-100" : "opacity-0"
+                }`}
+              />
+            ))}
+          </div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#140802] from-25% via-[#140802]/85 via-45% to-transparent to-70%" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#140802]/80 via-transparent to-transparent md:hidden" />
 
