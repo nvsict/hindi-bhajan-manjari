@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 import Link from "next/link";
 import {
   FaArrowLeft,
@@ -16,6 +17,7 @@ import {
   FaMusic,
   FaPhoneAlt,
   FaPlay,
+  FaShareAlt,
   FaShieldAlt,
   FaTimes,
   FaUsers,
@@ -306,11 +308,14 @@ export default function SankirtanPageClient({
         {/* Full-Bleed Crossfading Stage Background Hero */}
         <div className="relative overflow-hidden rounded-3xl border border-orange-200/80 dark:border-[#2a1d12] bg-[#140802] shadow-xl mb-10 md:mb-12 min-h-[300px] sm:min-h-[340px] flex items-center">
           {HERO_BG_SLIDES.map((slide, idx) => (
-            <img
+            <Image
               key={slide.src}
               src={slide.src}
               alt={slide.alt}
-              className={`absolute inset-y-0 right-0 w-full md:w-[74%] h-full object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
+              fill
+              priority={idx === 0}
+              sizes="(max-width: 768px) 100vw, 74vw"
+              className={`inset-y-0 right-0 left-auto w-full md:w-[74%] h-full object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
                 idx === heroSlideIdx ? "opacity-100" : "opacity-0"
               }`}
             />
@@ -383,6 +388,25 @@ export default function SankirtanPageClient({
                   className="h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-lg cursor-pointer"
                 >
                   <FaWhatsapp className="text-base" /> WhatsApp
+                </a>
+
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    `🙏 राधे-राधे! राघवेन्द्र ब्रजवासी जी एवं संपूर्ण मंडली के साथ पावन संकीर्तन / भजन संध्या बुक करने के लिए यह विवरण देखें:\nhttps://www.hindibhajanmanjari.com/sankirtan`,
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackSankirtanClientEvent({
+                      eventName: "sankirtan_family_share_click",
+                      category: "button_click",
+                      label: "Family WhatsApp Share",
+                      pagePath: "/sankirtan",
+                    })
+                  }
+                  className="h-11 px-4 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 backdrop-blur-sm text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <FaShareAlt className="text-xs" /> परिवार / कमिटी को शेयर करें
                 </a>
               </div>
             </div>
@@ -995,11 +1019,12 @@ export default function SankirtanPageClient({
                   className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-orange-100 dark:border-[#2a1d12] bg-black/5 text-left cursor-pointer"
                 >
                   {thumb ? (
-                    <img
+                    <Image
                       src={thumb}
                       alt={item.title}
-                      loading="lazy"
-                      className="w-full h-full object-cover object-[50%_18%] group-hover:scale-105 transition-transform duration-500"
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover object-[50%_18%] group-hover:scale-105 transition-transform duration-500"
                     />
                   ) : (
                     <div className="w-full h-full bg-orange-950/20 flex items-center justify-center">
