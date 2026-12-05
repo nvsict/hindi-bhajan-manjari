@@ -8,7 +8,7 @@ import {
   FaAndroid, FaChartBar, FaPlus, FaTags, FaGlobe, FaBars, FaTimes, 
   FaSignOutAlt, FaNewspaper, FaUserShield, FaBell, 
   FaExclamationTriangle, FaBookOpen, FaBullhorn, 
-  FaShoppingBag, FaPenNib, FaClock, FaHeart, FaEnvelope, FaInbox
+  FaShoppingBag, FaPenNib, FaClock, FaHeart, FaEnvelope, FaInbox, FaMusic
 } from 'react-icons/fa';
 import { GiLotusFlower } from 'react-icons/gi';
 
@@ -31,6 +31,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navItems = [
     { name: 'Dashboard', href: '/admin', icon: FaChartBar },
     { name: 'Android App Manager', href: '/admin/app-manager', icon: FaAndroid },
+    { name: 'Sankirtan & Events', href: '/admin/sankirtan', icon: FaMusic },
     { name: 'Pending Submissions', href: '/admin/pending', icon: FaInbox },
     { name: 'Add New Bhajan', href: '/admin/add-bhajan', icon: FaPlus },
     { name: 'Site Metadata', href: '/admin/manage', icon: FaTags },

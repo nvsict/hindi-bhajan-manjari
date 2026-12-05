@@ -14,10 +14,16 @@ import { FaBookOpen, FaClock, FaArrowRight, FaMusic } from 'react-icons/fa';
 import ScrollReveal from '../components/ScrollReveal';
 import SupportersWall from '@/components/SupportersWall';
 
-// 🌟 NEW: Ebook Bundle Slot, Vichar Banner & Letter Promo
+// 🌟 NEW: Ebook Bundle Slot, Vichar Banner, Letter Promo & Sankirtan Showcase
 import EbookBundleSlot from '../components/EbookBundleSlot';
 import VicharBanner from '../components/VicharBanner';
 import LetterPromo from '@/components/LetterPromo';
+import SankirtanHeroBanner from '@/components/SankirtanHeroBanner';
+import SankirtanShowcase from '@/components/SankirtanShowcase';
+import {
+  DEFAULT_SANKIRTAN_MEDIA,
+  type SankirtanMediaItem,
+} from '@/lib/sankirtanData';
 
 // VPS Native ISR (Incremental Static Regeneration)
 export const revalidate = 300; 
@@ -290,6 +296,32 @@ async function SupportersWallSection() {
   return <SupportersWall supporters={supporters} total={total} />;
 }
 
+// ==========================================
+// 🌟 SERVER-SIDE SANKIRTAN SHOWCASE FETCH
+// ==========================================
+async function SankirtanShowcaseSection() {
+  let media: SankirtanMediaItem[] = [];
+  try {
+    const { data, error } = await supabase
+      .from('sankirtan_media')
+      .select('*')
+      .eq('is_published', true)
+      .order('is_featured', { ascending: false })
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false })
+      .limit(6);
+
+    if (!error && Array.isArray(data) && data.length > 0) {
+      media = data as SankirtanMediaItem[];
+    } else {
+      media = DEFAULT_SANKIRTAN_MEDIA;
+    }
+  } catch {
+    media = DEFAULT_SANKIRTAN_MEDIA;
+  }
+  return <SankirtanShowcase media={media} />;
+}
+
 export default function Home() {
   const homeSchemaGraph = {
     "@context": "https://schema.org",
@@ -333,6 +365,9 @@ export default function Home() {
 
       {/* 1. Hero Section */}
       <Hero />
+
+      {/* 1.2 Broad YouTube-Cover Style Sankirtan Banner */}
+      <SankirtanHeroBanner />
 
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 flex flex-col lg:flex-row gap-8 items-start">
         
@@ -390,6 +425,13 @@ export default function Home() {
               <LetterPromo variant="banner" />
             </ScrollReveal>
           </div>
+
+          {/* ==========================================
+              🌟 3.6 SANKIRTAN & EVENT BOOKING SHOWCASE
+              ========================================== */}
+          <Suspense fallback={<div className="h-72 bg-orange-50/40 dark:bg-[#110c08] rounded-3xl animate-pulse mt-14 border border-orange-100 dark:border-[#2a1d12]" />}>
+            <SankirtanShowcaseSection />
+          </Suspense>
 
           {/* 4. Secondary Discovery */}
           <div className="mt-12 md:mt-16">

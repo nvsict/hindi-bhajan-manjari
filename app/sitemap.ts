@@ -88,6 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: '/bhagavad-gita', priority: 0.95 },
     { url: '/shabdkosh', priority: 0.9 },
     { url: '/app', priority: 0.95 },
+    { url: '/sankirtan', priority: 0.95 },
     { url: '/gyan', priority: 0.9 },
     { url: '/category', priority: 0.8 },
     { url: '/deity', priority: 0.8 },
