@@ -25,15 +25,19 @@ import {
 import {
   MANDAL_ARRANGEMENT_INFO,
   MANDAL_SOCIAL_LINKS,
+  SANKIRTAN_CITY_HUBS,
   SANKIRTAN_FAQS,
   SANKIRTAN_FORMATS,
   SANKIRTAN_TRUST_PILLARS,
   type SankirtanMediaItem,
+  extractInstagramReelId,
   extractYouTubeId,
   getFormatTitleById,
+  isVerticalVideoUrl,
 } from "@/lib/sankirtanData";
 import { trackSankirtanClientEvent } from "@/components/SankirtanShowcase";
 import DevotionalDatePicker from "@/components/DevotionalDatePicker";
+import VerticalReelsViewer from "@/components/VerticalReelsViewer";
 
 const HERO_BG_SLIDES = [
   {
@@ -90,6 +94,15 @@ export default function SankirtanPageClient({
   const [activeMedia, setActiveMedia] = useState<SankirtanMediaItem | null>(
     null,
   );
+  const [activeReelIndex, setActiveReelIndex] = useState<number | null>(null);
+  const reelsStripRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollReelsStrip = (dir: -1 | 1) => {
+    const el = reelsStripRef.current;
+    if (!el) return;
+    const distance = Math.max(260, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: dir * distance, behavior: "smooth" });
+  };
 
   // 2-Step Guided Booking State
   const [step, setStep] = useState<1 | 2>(1);
@@ -159,14 +172,30 @@ export default function SankirtanPageClient({
     });
   }, [validFormat]);
 
+  const verticalMedia = useMemo(
+    () =>
+      initialMedia.filter(
+        (m) => m.media_type === "video" && isVerticalVideoUrl(m.media_url),
+      ),
+    [initialMedia],
+  );
+
+  const galleryBaseMedia = useMemo(
+    () =>
+      initialMedia.filter(
+        (m) => !(m.media_type === "video" && isVerticalVideoUrl(m.media_url)),
+      ),
+    [initialMedia],
+  );
+
   const filteredMedia = useMemo(() => {
-    if (mediaFilter === "all") return initialMedia;
-    return initialMedia.filter((m) => m.media_type === mediaFilter);
-  }, [initialMedia, mediaFilter]);
+    if (mediaFilter === "all") return galleryBaseMedia;
+    return galleryBaseMedia.filter((m) => m.media_type === mediaFilter);
+  }, [galleryBaseMedia, mediaFilter]);
 
   const hasVideos = useMemo(
-    () => initialMedia.some((m) => m.media_type === "video"),
-    [initialMedia],
+    () => galleryBaseMedia.some((m) => m.media_type === "video"),
+    [galleryBaseMedia],
   );
 
   const cleanPhone = normalizePhoneDigits(phone);
@@ -275,18 +304,18 @@ export default function SankirtanPageClient({
         </Link>
 
         {/* Full-Bleed Crossfading Stage Background Hero */}
-        <div className="relative overflow-hidden rounded-3xl border border-orange-200/80 dark:border-[#2a1d12] bg-[#160a03] shadow-xl mb-10 md:mb-12 min-h-[300px] sm:min-h-[340px] flex items-center">
+        <div className="relative overflow-hidden rounded-3xl border border-orange-200/80 dark:border-[#2a1d12] bg-[#140802] shadow-xl mb-10 md:mb-12 min-h-[300px] sm:min-h-[340px] flex items-center">
           {HERO_BG_SLIDES.map((slide, idx) => (
             <img
               key={slide.src}
               src={slide.src}
               alt={slide.alt}
-              className={`absolute inset-0 w-full h-full object-cover object-[76%_18%] transition-opacity duration-1000 ${
+              className={`absolute inset-y-0 right-0 w-full md:w-[74%] h-full object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
                 idx === heroSlideIdx ? "opacity-100" : "opacity-0"
               }`}
             />
           ))}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#140802] via-[#140802]/85 md:via-[#140802]/65 to-[#140802]/25 md:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#140802] from-25% via-[#140802]/85 via-45% to-transparent to-70%" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#140802]/80 via-transparent to-transparent md:hidden" />
 
           <div className="relative z-10 w-full p-6 sm:p-8 lg:p-11">
@@ -726,6 +755,157 @@ export default function SankirtanPageClient({
           </div>
         </div>
 
+        {/* Vertical Reels & YouTube Shorts (9:16 Responsive Snap Shelf) */}
+        {verticalMedia.length > 0 && (
+          <div id="reels" className="scroll-mt-24 mb-16">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-orange-100 dark:border-[#2a1d12] pb-3 mb-5">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 mb-1">
+                  <FaPlay className="text-[10px]" /> Instagram Reels & YouTube Shorts
+                </div>
+                <h2
+                  lang="hi"
+                  className="text-2xl md:text-3xl font-black text-gray-900 dark:text-gray-100"
+                >
+                  संकीर्तन <span className="text-orange-600">रील्स एवं शॉर्ट्स</span>
+                </h2>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                  मंच की भावपूर्ण प्रस्तुतियाँ सीधे देखें — टैप करके फुल-स्क्रीन व्यूअर में चलाएँ
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="hidden sm:flex items-center gap-1.5 mr-1">
+                  <button
+                    type="button"
+                    onClick={() => scrollReelsStrip(-1)}
+                    aria-label="बाएँ स्क्रॉल करें"
+                    className="w-9 h-9 rounded-xl border border-orange-200 dark:border-[#2a1d12] bg-white dark:bg-[#1a130c] text-gray-700 dark:text-gray-200 hover:border-orange-500 hover:text-orange-600 flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <FaArrowLeft className="text-xs" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollReelsStrip(1)}
+                    aria-label="दाएँ स्क्रॉल करें"
+                    className="w-9 h-9 rounded-xl border border-orange-200 dark:border-[#2a1d12] bg-white dark:bg-[#1a130c] text-gray-700 dark:text-gray-200 hover:border-orange-500 hover:text-orange-600 flex items-center justify-center transition-colors cursor-pointer"
+                  >
+                    <FaArrowRight className="text-xs" />
+                  </button>
+                </div>
+                <a
+                  href={MANDAL_SOCIAL_LINKS.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-9 px-3.5 rounded-xl bg-pink-50 dark:bg-pink-950/30 border border-pink-200 dark:border-pink-900/40 text-pink-700 dark:text-pink-300 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-pink-100 transition-colors"
+                >
+                  <FaInstagram /> Instagram
+                </a>
+                <a
+                  href={MANDAL_SOCIAL_LINKS.youtube}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-9 px-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-700 dark:text-red-300 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-red-100 transition-colors"
+                >
+                  <FaYoutube /> YouTube
+                </a>
+              </div>
+            </div>
+
+            <div
+              ref={reelsStripRef}
+              className="flex gap-3.5 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {verticalMedia.map((item, idx) => {
+                const ytId = extractYouTubeId(item.media_url);
+                const igId = extractInstagramReelId(item.media_url);
+                const thumb =
+                  item.thumbnail_url ||
+                  (ytId
+                    ? `https://img.youtube.com/vi/${ytId}/maxresdefault.jpg`
+                    : "/images/sankirtan/raghvendradi_06.jpg");
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveReelIndex(idx);
+                      trackSankirtanClientEvent({
+                        eventName: "vertical_reel_open",
+                        category: "media_view",
+                        label: item.title,
+                        pagePath: "/sankirtan",
+                        metadata: {
+                          mediaId: item.id,
+                          platform: igId ? "instagram" : ytId ? "youtube" : "video",
+                        },
+                      });
+                    }}
+                    className="group relative w-[43%] min-w-[144px] sm:w-[30%] md:w-[23%] lg:w-[18.4%] shrink-0 snap-start aspect-[9/16] rounded-2xl overflow-hidden border border-orange-200/80 dark:border-[#2a1d12] bg-stone-900 text-left cursor-pointer shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                  >
+                    <img
+                      src={thumb}
+                      alt={item.title}
+                      loading="lazy"
+                      onError={(e) => {
+                        if (ytId && !e.currentTarget.src.includes("hqdefault.jpg")) {
+                          e.currentTarget.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+                        }
+                      }}
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/25" />
+
+                    {/* Platform Badge */}
+                    <div className="absolute top-2.5 left-2.5">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold text-white backdrop-blur-sm ${
+                          igId
+                            ? "bg-gradient-to-r from-pink-600/90 to-rose-600/90"
+                            : "bg-red-600/90"
+                        }`}
+                      >
+                        {igId ? (
+                          <>
+                            <FaInstagram className="text-[10px]" /> Reel
+                          </>
+                        ) : (
+                          <>
+                            <FaYoutube className="text-[10px]" /> Shorts
+                          </>
+                        )}
+                      </span>
+                    </div>
+
+                    {/* Center Play Button */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="w-11 h-11 rounded-full bg-white/20 backdrop-blur-md border border-white/40 text-white flex items-center justify-center group-hover:scale-110 group-hover:bg-orange-600 group-hover:border-orange-500 transition-all shadow-lg">
+                        <FaPlay className="text-sm ml-0.5" />
+                      </div>
+                    </div>
+
+                    {/* Bottom Caption */}
+                    <div className="absolute bottom-2.5 left-2.5 right-2.5">
+                      <h3
+                        lang="hi"
+                        className="text-xs font-bold text-white line-clamp-2 leading-snug"
+                      >
+                        {item.title}
+                      </h3>
+                      {item.city && (
+                        <p className="text-[10px] text-orange-200 flex items-center gap-1 mt-1 truncate">
+                          <FaMapMarkerAlt className="text-[9px] shrink-0" />
+                          {item.city}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Past Events Gallery */}
         <div id="gallery" className="scroll-mt-24">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-orange-100 dark:border-[#2a1d12] pb-3 mb-6">
@@ -745,14 +925,14 @@ export default function SankirtanPageClient({
             {hasVideos && (
               <div className="flex items-center gap-2">
                 {[
-                  { id: "all", label: `सभी (${initialMedia.length})` },
+                  { id: "all", label: `सभी (${galleryBaseMedia.length})` },
                   {
                     id: "photo",
-                    label: `फोटो (${initialMedia.filter((m) => m.media_type === "photo").length})`,
+                    label: `फोटो (${galleryBaseMedia.filter((m) => m.media_type === "photo").length})`,
                   },
                   {
                     id: "video",
-                    label: `वीडियो (${initialMedia.filter((m) => m.media_type === "video").length})`,
+                    label: `वीडियो (${galleryBaseMedia.filter((m) => m.media_type === "video").length})`,
                   },
                 ].map((tab) => (
                   <button
@@ -967,6 +1147,75 @@ export default function SankirtanPageClient({
           </div>
         </div>
 
+        {/* City Service Highlights — Pan-India Local SEO & Quick Select */}
+        <section id="cities" className="mt-14 scroll-mt-24" aria-label="प्रमुख सेवा क्षेत्र">
+          <div className="border-b border-orange-100 dark:border-[#2a1d12] pb-3 mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 mb-1">
+                <FaMapMarkerAlt className="text-xs" /> संपूर्ण भारत में सेवा उपलब्ध (All India)
+              </div>
+              <h2
+                lang="hi"
+                className="text-2xl md:text-3xl font-black text-gray-900 dark:text-gray-100"
+              >
+                प्रमुख <span className="text-orange-600">सेवा क्षेत्र</span>
+              </h2>
+              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+                अपना शहर चुनें और सीधे बुकिंग फॉर्म पर पहुँचें — वृंदावन से संपूर्ण भारत तक सेवा
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {SANKIRTAN_CITY_HUBS.map((hub) => (
+              <button
+                key={hub.id}
+                type="button"
+                onClick={() => {
+                  setCity(hub.cityValue);
+                  setStep(1);
+                  setSubmittedDetails(null);
+                  trackSankirtanClientEvent({
+                    eventName: "city_hub_select",
+                    category: "button_click",
+                    label: hub.cityHi,
+                    pagePath: "/sankirtan",
+                    metadata: { cityValue: hub.cityValue },
+                  });
+                  bookSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+                }}
+                className="group text-left rounded-2xl border border-orange-100 dark:border-[#2a1d12] bg-white dark:bg-[#1a130c] p-4 hover:border-orange-300 dark:hover:border-orange-700/60 hover:shadow-md transition-all cursor-pointer"
+              >
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <h3
+                    lang="hi"
+                    className="font-black text-base text-gray-900 dark:text-gray-100 group-hover:text-orange-600 transition-colors flex items-center gap-1.5"
+                  >
+                    <FaMapMarkerAlt className="text-orange-600 text-xs shrink-0" />
+                    {hub.cityHi}
+                  </h3>
+                  <FaArrowRight className="text-xs text-orange-400 group-hover:translate-x-0.5 group-hover:text-orange-600 transition-all shrink-0" />
+                </div>
+                <p
+                  lang="hi"
+                  className="text-xs font-semibold text-orange-700 dark:text-orange-300 mb-1"
+                >
+                  {hub.regionLabel}
+                </p>
+                <p
+                  lang="hi"
+                  className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed mb-1.5"
+                >
+                  {hub.serviceHighlight}
+                </p>
+                <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                  {hub.seoSubtitle}
+                </p>
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* FAQ Section (Matches FAQPage JSON-LD Schema) */}
         <div className="mt-14">
           <div className="border-b border-orange-100 dark:border-[#2a1d12] pb-3 mb-6">
@@ -1054,21 +1303,39 @@ export default function SankirtanPageClient({
         </a>
       </div>
 
+      {/* Custom Full-Fledged Vertical Reels & Shorts Viewer */}
+      {activeReelIndex !== null && verticalMedia[activeReelIndex] && (
+        <VerticalReelsViewer
+          items={verticalMedia}
+          activeIndex={activeReelIndex}
+          onChangeIndex={(nextIdx) => setActiveReelIndex(nextIdx)}
+          onClose={() => setActiveReelIndex(null)}
+          onBookFormat={(eventType, title) => {
+            setActiveReelIndex(null);
+            handleChooseFormat(eventType, title);
+          }}
+        />
+      )}
+
       {/* Lightbox Modal */}
       {activeMedia && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setActiveMedia(null)}
         >
           <div
-            className="bg-white dark:bg-[#110c08] border border-orange-100 dark:border-[#2a1d12] rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl"
+            className={`bg-white dark:bg-[#110c08] border border-orange-100 dark:border-[#2a1d12] rounded-3xl w-full overflow-hidden shadow-2xl ${
+              isVerticalVideoUrl(activeMedia.media_url)
+                ? "max-w-[390px]"
+                : "max-w-2xl"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-orange-100 dark:border-[#2a1d12]">
-              <div>
+              <div className="min-w-0 pr-2">
                 <h4
                   lang="hi"
-                  className="font-bold text-gray-900 dark:text-gray-100"
+                  className="font-bold text-gray-900 dark:text-gray-100 truncate"
                 >
                   {activeMedia.title}
                 </h4>
@@ -1080,16 +1347,30 @@ export default function SankirtanPageClient({
               <button
                 type="button"
                 onClick={() => setActiveMedia(null)}
-                className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 cursor-pointer shrink-0"
               >
                 <FaTimes />
               </button>
             </div>
-            <div className="bg-black flex items-center justify-center max-h-[70vh]">
+            <div className="bg-black flex items-center justify-center max-h-[75vh]">
               {activeMedia.media_type === "video" ? (
-                extractYouTubeId(activeMedia.media_url) ? (
+                extractInstagramReelId(activeMedia.media_url) ? (
                   <iframe
-                    className="w-full aspect-video"
+                    className="w-full aspect-[9/16] max-h-[72vh]"
+                    src={`https://www.instagram.com/reel/${extractInstagramReelId(
+                      activeMedia.media_url,
+                    )}/embed/`}
+                    title={activeMedia.title}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : extractYouTubeId(activeMedia.media_url) ? (
+                  <iframe
+                    className={`w-full ${
+                      isVerticalVideoUrl(activeMedia.media_url)
+                        ? "aspect-[9/16] max-h-[72vh]"
+                        : "aspect-video"
+                    }`}
                     src={`https://www.youtube.com/embed/${extractYouTubeId(
                       activeMedia.media_url,
                     )}?autoplay=1`}
@@ -1102,24 +1383,38 @@ export default function SankirtanPageClient({
                     src={activeMedia.media_url}
                     controls
                     autoPlay
-                    className="w-full max-h-[70vh]"
+                    className="w-full max-h-[72vh]"
                   />
                 )
               ) : (
                 <img
                   src={activeMedia.media_url}
                   alt={activeMedia.title}
-                  className="w-full max-h-[70vh] object-contain"
+                  className="w-full max-h-[72vh] object-contain"
                 />
               )}
             </div>
-            {activeMedia.description && (
-              <p
-                lang="hi"
-                className="p-4 text-sm text-gray-700 dark:text-gray-300"
-              >
-                {activeMedia.description}
-              </p>
+            {(activeMedia.description || activeMedia.media_type === "video") && (
+              <div className="p-4 flex items-center justify-between gap-3 flex-wrap">
+                {activeMedia.description && (
+                  <p
+                    lang="hi"
+                    className="text-sm text-gray-700 dark:text-gray-300 flex-1"
+                  >
+                    {activeMedia.description}
+                  </p>
+                )}
+                {activeMedia.media_type === "video" && (
+                  <a
+                    href={activeMedia.media_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold text-orange-600 hover:text-orange-700 inline-flex items-center gap-1 shrink-0"
+                  >
+                    मूल लिंक पर खोलें <FaArrowRight className="text-[10px]" />
+                  </a>
+                )}
+              </div>
             )}
           </div>
         </div>
