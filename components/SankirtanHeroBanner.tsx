@@ -58,19 +58,21 @@ export default function SankirtanHeroBanner() {
     >
       <div className="relative overflow-hidden rounded-3xl border border-orange-200/80 dark:border-[#2a1d12] bg-[#140802] shadow-xl shadow-orange-950/15 min-h-[250px] md:min-h-[295px] flex items-center group">
         {/* Crossfading Full-Bleed Stage Background */}
-        {COVER_SLIDES.map((slide, idx) => (
-          <Image
-            key={slide.src}
-            src={slide.src}
-            alt={slide.alt}
-            fill
-            priority={idx === 0}
-            sizes="(max-width: 768px) 100vw, 74vw"
-            className={`inset-y-0 right-0 left-auto w-full md:w-[74%] h-full object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
-              idx === slideIdx ? "opacity-100" : "opacity-0"
-            }`}
-          />
-        ))}
+        <div className="absolute inset-y-0 right-0 w-full md:w-[74%] h-full">
+          {COVER_SLIDES.map((slide, idx) => (
+            <Image
+              key={slide.src}
+              src={slide.src}
+              alt={slide.alt}
+              fill
+              priority={idx === 0}
+              sizes="(max-width: 768px) 100vw, 74vw"
+              className={`object-cover object-[50%_38%] -scale-x-100 transition-opacity duration-1000 ${
+                idx === slideIdx ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          ))}
+        </div>
 
         {/* Directional Scrim: protects left text, keeps right stage bright & clear */}
         <div className="absolute inset-0 bg-gradient-to-r from-[#140802] from-25% via-[#140802]/85 via-45% to-transparent to-70%" />
