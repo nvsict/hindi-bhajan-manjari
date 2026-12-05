@@ -20,6 +20,10 @@ const seoTitle =
   "संकीर्तन एवं भजन संध्या बुकिंग | राघवेन्द्र ब्रजवासी जी (All India) | Hindi Bhajan Manjari";
 const seoDesc =
   "राघवेन्द्र ब्रजवासी जी एवं संपूर्ण सांगीतिक मंडली के साथ राधा नाम संकीर्तन, भव्य भजन संध्या, विवाह संकीर्तन, माता का जागरण व सुंदरकांड पाठ बुक करें — संपूर्ण भारत में सेवा उपलब्ध।";
+const ogTitle = "संकीर्तन एवं भजन संध्या बुकिंग — राघवेन्द्र ब्रजवासी जी";
+const ogDesc =
+  "संपूर्ण भारत में राधा नाम संकीर्तन, भजन संध्या व सुंदरकांड पाठ बुक करें। 30 सेकंड में तिथि जाँचें 🙏";
+const ogImageUrl = `${pageUrl}/opengraph-image`;
 
 export const metadata: Metadata = {
   title: seoTitle,
@@ -40,26 +44,32 @@ export const metadata: Metadata = {
     canonical: pageUrl,
   },
   openGraph: {
-    title: seoTitle,
-    description: seoDesc,
+    title: ogTitle,
+    description: ogDesc,
     url: pageUrl,
     siteName: "Hindi Bhajan Manjari",
     type: "website",
     locale: "hi_IN",
     images: [
       {
-        url: `${siteUrl}/images/sankirtan/raghvendradi_06.jpg`,
+        url: ogImageUrl,
         width: 1200,
-        height: 800,
-        alt: "राघवेन्द्र ब्रजवासी जी — भव्य संकीर्तन एवं भजन संध्या",
+        height: 630,
+        type: "image/jpeg",
+        alt: "राघवेन्द्र ब्रजवासी जी — भव्य संकीर्तन एवं भजन संध्या बुकिंग (All India)",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: seoTitle,
-    description: seoDesc,
-    images: [`${siteUrl}/images/sankirtan/raghvendradi_06.jpg`],
+    title: ogTitle,
+    description: ogDesc,
+    images: [
+      {
+        url: ogImageUrl,
+        alt: "राघवेन्द्र ब्रजवासी जी — भव्य संकीर्तन एवं भजन संध्या बुकिंग (All India)",
+      },
+    ],
   },
 };
 
@@ -142,7 +152,18 @@ export default async function SankirtanPage() {
         "@id": `${pageUrl}#mandal`,
         name: "राघवेन्द्र ब्रजवासी संकीर्तन मंडली (Raghvendra Brijwasi)",
         url: pageUrl,
-        image: `${siteUrl}/images/sankirtan/raghvendradi_06.jpg`,
+        telephone: "+91-9548638761",
+        image: [
+          ogImageUrl,
+          `${siteUrl}/images/sankirtan/raghvendradi_05.jpg`,
+          `${siteUrl}/images/sankirtan/raghvendradi_06.jpg`,
+        ],
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Vrindavan",
+          addressRegion: "Uttar Pradesh",
+          addressCountry: "IN",
+        },
         genre: ["Devotional", "Bhajan", "Sankirtan", "Kirtan"],
         sameAs: [
           MANDAL_SOCIAL_LINKS.youtube,
@@ -157,10 +178,17 @@ export default async function SankirtanPage() {
         serviceType: "Devotional Sankirtan & Bhajan Sandhya Booking",
         description: seoDesc,
         provider: { "@id": `${pageUrl}#mandal` },
-        areaServed: {
-          "@type": "Country",
-          name: "India",
-        },
+        areaServed: [
+          { "@type": "City", name: "Delhi NCR" },
+          { "@type": "City", name: "Vrindavan" },
+          { "@type": "City", name: "Mathura" },
+          { "@type": "City", name: "Jaipur" },
+          { "@type": "City", name: "Lucknow" },
+          { "@type": "City", name: "Kanpur" },
+          { "@type": "City", name: "Indore" },
+          { "@type": "City", name: "Mumbai" },
+          { "@type": "Country", name: "India" },
+        ],
         url: pageUrl,
         potentialAction: {
           "@type": "ReserveAction",
