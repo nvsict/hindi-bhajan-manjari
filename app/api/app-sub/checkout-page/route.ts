@@ -25,6 +25,8 @@ export async function GET(req: NextRequest) {
   const name = (searchParams.get("name") || "Bhakt").slice(0, 60);
   const phone = (searchParams.get("phone") || "").replace(/[^0-9+]/g, "").slice(0, 15);
   const email = (searchParams.get("email") || "").slice(0, 80);
+  const isIntroOffer = searchParams.get("intro_offer") === "1";
+  const regularPrice = (searchParams.get("regular_price") || "29").replace(/[^0-9]/g, "") || "29";
 
   const keyId = getRazorpayKeyId();
   const siteUrl = getSiteBaseUrl();
@@ -80,8 +82,8 @@ export async function GET(req: NextRequest) {
 <body>
   <div class="box">
     <div id="spinner" class="dot"></div>
-    <h2 id="title">सुरक्षित भुगतान खुल रहा है...</h2>
-    <p id="desc">Razorpay UPI AutoPay एवं कार्ड भुगतान तैयार किया जा रहा है।</p>
+    <h2 id="title">${isIntroOffer ? "₹1 विशेष आरंभिक पास खुल रहा है..." : "सुरक्षित भुगतान खुल रहा है..."}</h2>
+    <p id="desc">${isIntroOffer ? `आज केवल ₹1 कटेंगे • 30 दिन बाद ₹${escapeHtml(regularPrice)}/माह (कभी भी रद्द करें)` : "Razorpay UPI AutoPay एवं कार्ड भुगतान तैयार किया जा रहा है।"}</p>
     <button id="retryBtn" class="btn" onclick="openCheckout()">भुगतान पृष्ठ पुनः खोलें</button>
   </div>
 

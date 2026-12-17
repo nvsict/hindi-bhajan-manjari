@@ -132,20 +132,69 @@ export async function POST(req: Request) {
     const totalCount = Number(plan.duration_days) >= 300 ? 10 : 120;
 
     // 4. Create Razorpay Recurring Subscription bound tightly to `userId` & `plan.id`
+    // 4. Check 1-per-user / 1-per-phone eligibility for ₹1 first-month intro offer (monthly plan only)
+    let isIntroOfferEligible = false;
+    if (plan.id === "monthly" && Number(plan.price_inr) > 1) {
+      const candidateUserIds = new Set<string>([userId]);
+      if (customerPhone) {
+        const { data: phoneProfiles } = await supabaseAdmin
+          .from("app_profiles")
+          .select("user_id")
+          .eq("phone", customerPhone);
+        for (const p of phoneProfiles || []) {
+          if (p?.user_id) candidateUserIds.add(String(p.user_id));
+        }
+      }
+
+      const { count: priorSubCount } = await supabaseAdmin
+        .from("app_subscriptions")
+        .select("id", { count: "exact", head: true })
+        .in("user_id", Array.from(candidateUserIds))
+        .in("status", ["active", "expired", "cancelled", "halted"]);
+
+      isIntroOfferEligible = (priorSubCount ?? 0) === 0;
+    }
+
+    const effectiveChargeTodayInr = isIntroOfferEligible
+      ? 1
+      : Number(plan.price_inr);
+
+    const rzpSubPayload: Record<string, unknown> = {
+      plan_id: rzpPlanId,
+      total_count: totalCount,
+      quantity: 1,
+      customer_notify: 1,
+      notes: {
+        type: "app_subscription",
+        app_user_id: userId,
+        plan_id: plan.id,
+        phone: customerPhone,
+        ...(isIntroOfferEligible
+          ? {
+              intro_offer: "1_inr_first_month",
+              regular_price_inr: String(plan.price_inr),
+            }
+          : {}),
+      },
+    };
+
+    if (isIntroOfferEligible) {
+      const thirtyDaysSec = 30 * 24 * 60 * 60;
+      rzpSubPayload.start_at = Math.floor(Date.now() / 1000) + thirtyDaysSec;
+      rzpSubPayload.addons = [
+        {
+          item: {
+            name: "पहला माह विशेष भेंट (₹1 ऑफर)",
+            amount: 100, // 100 paise = ₹1 charged immediately today
+            currency: "INR",
+          },
+        },
+      ];
+    }
+
     const rzpRes = await rzpFetch("/subscriptions", {
       method: "POST",
-      body: JSON.stringify({
-        plan_id: rzpPlanId,
-        total_count: totalCount,
-        quantity: 1,
-        customer_notify: 1,
-        notes: {
-          type: "app_subscription",
-          app_user_id: userId,
-          plan_id: plan.id,
-          phone: customerPhone,
-        },
-      }),
+      body: JSON.stringify(rzpSubPayload),
     });
 
     const rzpData = await rzpRes.json().catch(() => ({}));
@@ -172,7 +221,7 @@ export async function POST(req: Request) {
           plan_id: plan.id,
           status: "pending",
           auto_renew: true,
-          amount_inr: Number(plan.price_inr),
+          amount_inr: effectiveChargeTodayInr,
           rzp_subscription_id: rzpSubscriptionId,
         },
       ]);
@@ -184,10 +233,15 @@ export async function POST(req: Request) {
     const siteUrl = getSiteBaseUrl();
     const qs = new URLSearchParams({
       sub_id: rzpSubscriptionId,
-      plan_name: plan.name_hi || plan.name_en,
+      plan_name: isIntroOfferEligible
+        ? `${plan.name_hi || plan.name_en} (पहला माह ₹1)`
+        : plan.name_hi || plan.name_en,
       name: customerName,
       phone: customerPhone,
       ...(customerEmail ? { email: customerEmail } : {}),
+      ...(isIntroOfferEligible
+        ? { intro_offer: "1", regular_price: String(plan.price_inr) }
+        : {}),
     });
 
     const checkoutUrl = `${siteUrl}/api/app-sub/checkout-page?${qs.toString()}`;
@@ -198,7 +252,9 @@ export async function POST(req: Request) {
         orderId: rzpSubscriptionId, // backwards-compatible alias
         checkoutUrl,
         shortUrl: rzpData.short_url || null,
-        amountInr: Number(plan.price_inr),
+        amountInr: effectiveChargeTodayInr,
+        regularAmountInr: Number(plan.price_inr),
+        introOfferApplied: isIntroOfferEligible,
         planId: plan.id,
         userId,
         authEmail,
