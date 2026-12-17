@@ -70,6 +70,7 @@ interface AppSubscriptionRow {
   status: string;
   auto_renew: boolean;
   amount_inr: number;
+  billing_provider?: string | null;
   current_period_start: string | null;
   current_period_end: string | null;
   rzp_subscription_id: string | null;
@@ -135,11 +136,14 @@ interface AppManagerClientProps {
   releaseTableMissing: boolean;
   festivalsTableMissing: boolean;
   initialProfiles: AppProfileRow[];
+  totalProfilesCount: number;
   initialSubscriptions: AppSubscriptionRow[];
   initialPlans: AppPlanRow[];
   initialLogs: AppPaymentLogRow[];
   initialDevices: AppDeviceSessionRow[];
+  totalDevicesCount: number;
   initialTrials: AppTrialRow[];
+  totalTrialsCount: number;
   initialFestivals: AppFestivalRow[];
   savedCountByUser: Record<string, number>;
   totalSavedBhajans: number;
@@ -220,11 +224,14 @@ export default function AppManagerClient({
   releaseTableMissing,
   festivalsTableMissing,
   initialProfiles,
+  totalProfilesCount,
   initialSubscriptions,
   initialPlans,
   initialLogs,
   initialDevices,
+  totalDevicesCount,
   initialTrials,
+  totalTrialsCount,
   initialFestivals,
   savedCountByUser,
   totalSavedBhajans,
@@ -288,6 +295,16 @@ export default function AppManagerClient({
     return m;
   }, [initialDevices]);
 
+  const introUsedByUser = useMemo(() => {
+    const s = new Set<string>();
+    for (const row of initialSubscriptions) {
+      if (row.status && row.status !== "pending") {
+        s.add(row.user_id);
+      }
+    }
+    return s;
+  }, [initialSubscriptions]);
+
   const totalRevenueInr = useMemo(() => {
     return initialLogs.reduce((sum, row) => {
       const st = (row.status || "").toLowerCase();
@@ -295,6 +312,7 @@ export default function AppManagerClient({
       const isPaid =
         (st === "captured" ||
           st === "paid" ||
+          st === "success" ||
           st === "active" ||
           st === "authenticated" ||
           ev.includes("charged") ||
@@ -1027,7 +1045,7 @@ export default function AppManagerClient({
             {[
               {
                 label: "Total App Users",
-                value: initialProfiles.length,
+                value: totalProfilesCount,
                 sub: "Registered accounts in app_profiles",
                 icon: FaUsers,
                 tint: "bg-orange-50 text-orange-600",
@@ -1036,7 +1054,7 @@ export default function AppManagerClient({
               {
                 label: "Active Bhakti Passes",
                 value: activeSubByUser.size,
-                sub: `${pendingSubCount} abandoned pending · ${initialSubscriptions.length} total`,
+                sub: `${pendingSubCount} pending · ${introUsedByUser.size} used ₹1 intro`,
                 icon: FaCrown,
                 tint: "bg-amber-50 text-amber-600",
                 onClick: () => {
@@ -1047,15 +1065,15 @@ export default function AppManagerClient({
               {
                 label: "Total App Revenue",
                 value: `₹${totalRevenueInr.toLocaleString("en-IN")}`,
-                sub: `${initialLogs.length} payment & audit events`,
+                sub: `${initialLogs.length} verified payment events`,
                 icon: FaRupeeSign,
                 tint: "bg-emerald-50 text-emerald-600",
                 onClick: () => setActiveTab("payments"),
               },
               {
                 label: "Linked Devices",
-                value: initialDevices.length,
-                sub: `Across ${devicesByUser.size} logged-in users`,
+                value: totalDevicesCount,
+                sub: `Across ${devicesByUser.size} users (max 2/user)`,
                 icon: FaMobileAlt,
                 tint: "bg-blue-50 text-blue-600",
                 onClick: () => setActiveTab("users"),
@@ -1070,8 +1088,8 @@ export default function AppManagerClient({
               },
               {
                 label: "Device Free Trials",
-                value: `${hardwareTrialsCount} real / ${fallbackTrialsCount} test`,
-                sub: `${activeTrialsCount} live · ${initialTrials.length} total rows`,
+                value: totalTrialsCount,
+                sub: `${activeTrialsCount} live · ${hardwareTrialsCount} hardware · ${fallbackTrialsCount} app IDs`,
                 icon: FaClock,
                 tint: "bg-indigo-50 text-indigo-600",
                 onClick: () => setActiveTab("trials"),
@@ -1856,19 +1874,39 @@ export default function AppManagerClient({
                             <div>
                               <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 <FaCrown size={10} /> {activeSub.plan_id}
+                                {activeSub.billing_provider ? (
+                                  <span className="opacity-70 font-normal">
+                                    · {activeSub.billing_provider}
+                                  </span>
+                                ) : null}
                               </span>
                               <div className="text-[11px] text-gray-500 mt-0.5">
                                 Expires {formatDateShort(activeSub.current_period_end)}
                               </div>
                             </div>
                           ) : latestSub ? (
-                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                              {latestSub.status}
-                            </span>
+                            <div>
+                              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
+                                {latestSub.status}
+                                {latestSub.billing_provider
+                                  ? ` · ${latestSub.billing_provider}`
+                                  : ""}
+                              </span>
+                              <div className="text-[10px] text-gray-400 mt-0.5">
+                                {introUsedByUser.has(u.user_id)
+                                  ? "₹1 Intro Used"
+                                  : "₹1 Intro Eligible"}
+                              </div>
+                            </div>
                           ) : (
-                            <span className="text-xs text-gray-400 font-medium">
-                              No Pass
-                            </span>
+                            <div>
+                              <span className="text-xs text-gray-400 font-medium">
+                                No Pass
+                              </span>
+                              <div className="text-[10px] text-emerald-600 font-semibold mt-0.5">
+                                ₹1 Intro Eligible
+                              </div>
+                            </div>
                           )}
                         </td>
                         <td className="py-3.5 px-4">
@@ -1881,6 +1919,13 @@ export default function AppManagerClient({
                           >
                             {devs.length} / 2
                           </span>
+                          {devs.length > 0 && (
+                            <div className="text-[10px] text-gray-400 mt-0.5 truncate max-w-[140px]">
+                              {devs
+                                .map((d) => d.device_name || d.platform || "Device")
+                                .join(", ")}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-xs font-bold text-gray-700">
                           {savedCount}
@@ -1911,7 +1956,76 @@ export default function AppManagerClient({
           TAB 4: PLANS & DYNAMIC PRICING (`app_plans`)
          ================================================================= */}
       {activeTab === "plans" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          {/* Payment Options & ₹1 Intro Offer Status */}
+          <div className="bg-white rounded-[1.75rem] border border-orange-100 shadow-lg shadow-gray-900/5 p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4 mb-4">
+              <div>
+                <h2 className="text-lg font-black text-gray-900">
+                  Active Payment Options & Intro Offer
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Live checkout configuration across Direct APK & Google Play builds
+                </p>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                ₹1 First-Month Offer: ACTIVE
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-4 rounded-2xl border border-orange-200 bg-orange-50/40">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-black uppercase tracking-wider text-orange-700">
+                    Direct APK · Razorpay
+                  </span>
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                    LIVE
+                  </span>
+                </div>
+                <p className="text-xs text-gray-700 font-medium leading-relaxed">
+                  UPI AutoPay & Cards via{" "}
+                  <code className="font-mono text-[11px]">/api/app-sub/create</code>.
+                  New monthly subscribers pay{" "}
+                  <strong>₹1 upfront</strong> (`addons`) + regular price after 30 days
+                  (`start_at`).
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50/60">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-black uppercase tracking-wider text-gray-700">
+                    ₹1 Intro Eligibility
+                  </span>
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                    1 / USER OR PHONE
+                  </span>
+                </div>
+                <p className="text-xs text-gray-700 font-medium leading-relaxed">
+                  <strong>{introUsedByUser.size}</strong> users already used or subscribed ·{" "}
+                  <strong>{Math.max(0, totalProfilesCount - introUsedByUser.size)}</strong>{" "}
+                  registered users still eligible for ₹1 first month.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-gray-200 bg-gray-50/60">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-black uppercase tracking-wider text-gray-700">
+                    Google Play Billing
+                  </span>
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gray-200 text-gray-700">
+                    STANDBY
+                  </span>
+                </div>
+                <p className="text-xs text-gray-700 font-medium leading-relaxed">
+                  <code className="font-mono text-[11px]">/api/app-sub/verify-play</code>{" "}
+                  ready for Play Store release with Play Console introductory offers.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {Object.values(planDrafts).map((plan) => (
             <div
               key={plan.id}
@@ -1919,9 +2033,16 @@ export default function AppManagerClient({
             >
               <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                 <div>
-                  <span className="font-mono text-xs font-bold uppercase text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full">
-                    Plan ID: {plan.id}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold uppercase text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full">
+                      Plan ID: {plan.id}
+                    </span>
+                    {plan.id === "monthly" && (
+                      <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                        ₹1 First Month Intro Active
+                      </span>
+                    )}
+                  </div>
                   <h3 className="text-lg font-black text-gray-900 mt-1">
                     {plan.name_en} ({plan.name_hi})
                   </h3>
@@ -2076,6 +2197,7 @@ export default function AppManagerClient({
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
 
@@ -2180,14 +2302,13 @@ export default function AppManagerClient({
                         <td className="py-3 px-4">
                           <span
                             className={`text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
-                              l.status === "captured" ||
-                              l.status === "paid" ||
-                              l.status === "active" ||
-                              l.status === "granted"
+                              ["captured", "paid", "success", "active", "granted"].includes(
+                                (l.status || "").toLowerCase(),
+                              )
                                 ? "bg-emerald-50 text-emerald-700"
-                                : l.status === "failed" ||
-                                    l.status === "cancelled" ||
-                                    l.status === "halted"
+                                : ["failed", "cancelled", "halted"].includes(
+                                      (l.status || "").toLowerCase(),
+                                    )
                                   ? "bg-red-50 text-red-700"
                                   : "bg-gray-100 text-gray-600"
                             }`}

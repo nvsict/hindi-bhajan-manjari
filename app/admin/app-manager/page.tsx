@@ -9,10 +9,14 @@ export const metadata = {
 };
 
 async function safeSelect<T>(
-  promise: PromiseLike<{ data: T[] | null; error: { message?: string; code?: string } | null }>,
-): Promise<{ rows: T[]; missing: boolean }> {
+  promise: PromiseLike<{
+    data: T[] | null;
+    count?: number | null;
+    error: { message?: string; code?: string } | null;
+  }>,
+): Promise<{ rows: T[]; count: number; missing: boolean }> {
   try {
-    const { data, error } = await promise;
+    const { data, count, error } = await promise;
     if (error) {
       const msg = (error.message || "").toLowerCase();
       const missing =
@@ -20,11 +24,12 @@ async function safeSelect<T>(
         error.code === "PGRST205" ||
         msg.includes("does not exist") ||
         msg.includes("could not find the table");
-      return { rows: [], missing };
+      return { rows: [], count: 0, missing };
     }
-    return { rows: data || [], missing: false };
+    const rows = data || [];
+    return { rows, count: typeof count === "number" ? count : rows.length, missing: false };
   } catch {
-    return { rows: [], missing: true };
+    return { rows: [], count: 0, missing: true };
   }
 }
 
@@ -53,15 +58,17 @@ export default async function AdminAppManagerPage() {
     safeSelect(
       sb
         .from("app_profiles")
-        .select("user_id, phone, email, full_name, created_at, updated_at")
+        .select("user_id, phone, email, full_name, created_at, updated_at", {
+          count: "exact",
+        })
         .order("created_at", { ascending: false })
-        .limit(500),
+        .limit(1000),
     ),
     safeSelect(
       sb
         .from("app_subscriptions")
         .select(
-          "id, user_id, plan_id, status, auto_renew, amount_inr, current_period_start, current_period_end, rzp_subscription_id, rzp_payment_id, created_at, updated_at",
+          "id, user_id, plan_id, status, auto_renew, amount_inr, billing_provider, current_period_start, current_period_end, rzp_subscription_id, rzp_payment_id, created_at, updated_at",
         )
         .order("updated_at", { ascending: false })
         .limit(1000),
@@ -86,7 +93,9 @@ export default async function AdminAppManagerPage() {
     safeSelect(
       sb
         .from("app_device_sessions")
-        .select("id, user_id, device_id, device_name, platform, last_seen_at, created_at")
+        .select("id, user_id, device_id, device_name, platform, last_seen_at, created_at", {
+          count: "exact",
+        })
         .order("last_seen_at", { ascending: false })
         .limit(1000),
     ),
@@ -100,9 +109,11 @@ export default async function AdminAppManagerPage() {
     safeSelect(
       sb
         .from("app_device_trials")
-        .select("device_id, first_seen_at, trial_expires_at")
+        .select("device_id, first_seen_at, trial_expires_at", {
+          count: "exact",
+        })
         .order("first_seen_at", { ascending: false })
-        .limit(200),
+        .limit(500),
     ),
     safeSelect(
       sb
@@ -138,11 +149,14 @@ export default async function AdminAppManagerPage() {
       releaseTableMissing={releaseTableCheck.missing}
       festivalsTableMissing={festivalsRes.missing}
       initialProfiles={profilesRes.rows as any[]}
+      totalProfilesCount={profilesRes.count}
       initialSubscriptions={subsRes.rows as any[]}
       initialPlans={plansRes.rows as any[]}
       initialLogs={logsRes.rows as any[]}
       initialDevices={devicesRes.rows as any[]}
+      totalDevicesCount={devicesRes.count}
       initialTrials={trialsRes.rows as any[]}
+      totalTrialsCount={trialsRes.count}
       initialFestivals={festivalsRes.rows as any[]}
       savedCountByUser={savedCountByUser}
       totalSavedBhajans={savedRes.rows.length}
